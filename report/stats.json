@@ -1,0 +1,863 @@
+{
+ "deepseek": {
+  "n": 20,
+  "mean": {
+   "codex-with-setun": [
+    27411.8,
+    18508.5975,
+    38216.332499999975
+   ],
+   "codex": [
+    68799.85,
+    53109.30875,
+    86839.2625
+   ],
+   "claude-code": [
+    131140.6,
+    85651.29000000001,
+    198889.4424999999
+   ],
+   "opencode": [
+    66540.6,
+    61099.08625,
+    72191.71125
+   ]
+  },
+  "paired": {
+   "codex": {
+    "n": 20,
+    "gm_ratio": 2.825526733474927,
+    "ci": [
+     2.2871323946045186,
+     3.5035063786967977
+    ],
+    "wins": 20,
+    "wilcoxon_p": 9.5367431640625e-07,
+    "t_p": 8.100276746667274e-09,
+    "dz": 2.0837006202407475,
+    "holm_p": 5.7220458984375e-06
+   },
+   "claude-code": {
+    "n": 20,
+    "gm_ratio": 4.794530350846218,
+    "ci": [
+     3.334125205738269,
+     7.0495951845341605
+    ],
+    "wins": 19,
+    "wilcoxon_p": 2.86102294921875e-06,
+    "t_p": 9.625057383357596e-08,
+    "dz": 1.772211897568991,
+    "holm_p": 1.430511474609375e-05
+   },
+   "opencode": {
+    "n": 20,
+    "gm_ratio": 3.073326890733441,
+    "ci": [
+     2.3396061147312097,
+     3.9420775952297062
+    ],
+    "wins": 19,
+    "wilcoxon_p": 4.76837158203125e-06,
+    "t_p": 6.801740860909544e-08,
+    "dz": 1.81408385763202,
+    "holm_p": 1.9073486328125e-05
+   }
+  },
+  "growth": {
+   "codex-with-setun": {
+    "F": 2261.067961863644,
+    "F_ci": [
+     2005.9056797673136,
+     2648.359301853878
+    ],
+    "g": 1762.786256520957,
+    "g_ci": [
+     1339.7969374916513,
+     1950.0537935927873
+    ],
+    "r2": 0.7971340560442524,
+    "calls": 92,
+    "runs": 20,
+    "n_mean": 4.6,
+    "first_call_median": 2078.0,
+    "pred_vs_measured_r": 0.973716105980032,
+    "pred_total_mean": 27411.8,
+    "measured_total_mean": 27411.8,
+    "curve": [
+     [
+      1,
+      2076.8,
+      20
+     ],
+     [
+      2,
+      4337.3,
+      20
+     ],
+     [
+      3,
+      5855.9,
+      20
+     ],
+     [
+      4,
+      7281.2307692307695,
+      13
+     ],
+     [
+      5,
+      8902.888888888889,
+      9
+     ],
+     [
+      6,
+      11579.6,
+      5
+     ]
+    ]
+   },
+   "codex": {
+    "F": 10016.359071557708,
+    "F_ci": [
+     9218.849869817193,
+     10882.829364675392
+    ],
+    "g": 1863.6413366769698,
+    "g_ci": [
+     1359.836872035422,
+     2458.966238665447
+    ],
+    "r2": 0.5318411830478443,
+    "calls": 97,
+    "runs": 20,
+    "n_mean": 4.85,
+    "first_call_median": 9066.0,
+    "pred_vs_measured_r": 0.9463081409058666,
+    "pred_total_mean": 68799.85,
+    "measured_total_mean": 68799.85,
+    "curve": [
+     [
+      1,
+      9308.85,
+      20
+     ],
+     [
+      2,
+      11894.75,
+      20
+     ],
+     [
+      3,
+      14541.65,
+      20
+     ],
+     [
+      4,
+      15810.133333333333,
+      15
+     ],
+     [
+      5,
+      17591.3,
+      10
+     ],
+     [
+      6,
+      19067.8,
+      5
+     ]
+    ]
+   },
+   "claude-code": {
+    "F": 11662.937832928075,
+    "F_ci": [
+     10241.86712960745,
+     12286.894637818137
+    ],
+    "g": 551.5435102885826,
+    "g_ci": [
+     514.7683128162058,
+     1040.7077394226928
+    ],
+    "r2": 0.8030499024293398,
+    "calls": 174,
+    "runs": 20,
+    "n_mean": 8.7,
+    "first_call_median": 9780.0,
+    "pred_vs_measured_r": 0.9947156420069837,
+    "pred_total_mean": 131140.6,
+    "measured_total_mean": 131140.6,
+    "curve": [
+     [
+      1,
+      9779.65,
+      20
+     ],
+     [
+      2,
+      10947.65,
+      20
+     ],
+     [
+      3,
+      13031.6,
+      20
+     ],
+     [
+      4,
+      13809.9,
+      20
+     ],
+     [
+      5,
+      14583.631578947368,
+      19
+     ],
+     [
+      6,
+      14868.214285714286,
+      14
+     ],
+     [
+      7,
+      15831.7,
+      10
+     ],
+     [
+      8,
+      16846.375,
+      8
+     ],
+     [
+      9,
+      17350.333333333332,
+      6
+     ],
+     [
+      10,
+      18203.4,
+      5
+     ],
+     [
+      11,
+      18479.8,
+      5
+     ]
+    ]
+   },
+   "opencode": {
+    "F": 5291.374123422158,
+    "F_ci": [
+     4597.2193181689745,
+     5785.919014389624
+    ],
+    "g": 2881.664621318374,
+    "g_ci": [
+     2475.166752427097,
+     3443.672102843166
+    ],
+    "r2": 0.6242002683243636,
+    "calls": 111,
+    "runs": 20,
+    "n_mean": 5.55,
+    "first_call_median": 619.0,
+    "pred_vs_measured_r": 0.7970484298051658,
+    "pred_total_mean": 66540.6,
+    "measured_total_mean": 66540.6,
+    "curve": [
+     [
+      1,
+      1637.6,
+      20
+     ],
+     [
+      2,
+      9785.65,
+      20
+     ],
+     [
+      3,
+      13636.15,
+      20
+     ],
+     [
+      4,
+      15588.7,
+      20
+     ],
+     [
+      5,
+      16576.2,
+      20
+     ],
+     [
+      6,
+      17350.875,
+      8
+     ]
+    ]
+   }
+  },
+  "per_task": {
+   "go/alphametics": {
+    "codex-with-setun": 21721,
+    "codex": 81398,
+    "claude-code": 171148,
+    "opencode": 73034
+   },
+   "go/bowling": {
+    "codex-with-setun": 45230,
+    "codex": 65821,
+    "claude-code": 126268,
+    "opencode": 89785
+   },
+   "go/hexadecimal": {
+    "codex-with-setun": 21145,
+    "codex": 41530,
+    "claude-code": 70539,
+    "opencode": 50042
+   },
+   "go/matrix": {
+    "codex-with-setun": 22177,
+    "codex": 69797,
+    "claude-code": 85604,
+    "opencode": 59694
+   },
+   "go/protein-translation": {
+    "codex-with-setun": 11153,
+    "codex": 45712,
+    "claude-code": 47939,
+    "opencode": 67310
+   },
+   "go/wordy": {
+    "codex-with-setun": 17529,
+    "codex": 52230,
+    "claude-code": 79718,
+    "opencode": 79638
+   },
+   "python/bowling": {
+    "codex-with-setun": 44453,
+    "codex": 56969,
+    "claude-code": 183083,
+    "opencode": 65797
+   },
+   "python/dominoes": {
+    "codex-with-setun": 16471,
+    "codex": 46232,
+    "claude-code": 119388,
+    "opencode": 50678
+   },
+   "python/forth": {
+    "codex-with-setun": 51300,
+    "codex": 161432,
+    "claude-code": 65235,
+    "opencode": 63222
+   },
+   "python/hangman": {
+    "codex-with-setun": 10527,
+    "codex": 68852,
+    "claude-code": 97795,
+    "opencode": 53010
+   },
+   "python/paasio": {
+    "codex-with-setun": 69627,
+    "codex": 88145,
+    "claude-code": 243175,
+    "opencode": 76958
+   },
+   "python/tree-building": {
+    "codex-with-setun": 19359,
+    "codex": 34103,
+    "claude-code": 61077,
+    "opencode": 56654
+   },
+   "python/two-bucket": {
+    "codex-with-setun": 14132,
+    "codex": 112466,
+    "claude-code": 160932,
+    "opencode": 55065
+   },
+   "python/variable-length-quantity": {
+    "codex-with-setun": 11944,
+    "codex": 33586,
+    "claude-code": 75582,
+    "opencode": 68332
+   },
+   "rust/alphametics": {
+    "codex-with-setun": 28345,
+    "codex": 114916,
+    "claude-code": 59427,
+    "opencode": 88951
+   },
+   "rust/grep": {
+    "codex-with-setun": 97944,
+    "codex": 154990,
+    "claude-code": 75372,
+    "opencode": 81927
+   },
+   "rust/luhn-from": {
+    "codex-with-setun": 9766,
+    "codex": 32120,
+    "claude-code": 69264,
+    "opencode": 82143
+   },
+   "rust/nucleotide-codons": {
+    "codex-with-setun": 11684,
+    "codex": 31879,
+    "claude-code": 679133,
+    "opencode": 54637
+   },
+   "rust/scale-generator": {
+    "codex-with-setun": 12133,
+    "codex": 50055,
+    "claude-code": 63225,
+    "opencode": 58866
+   },
+   "rust/simple-cipher": {
+    "codex-with-setun": 11596,
+    "codex": 33764,
+    "claude-code": 88908,
+    "opencode": 55069
+   }
+  }
+ },
+ "kimi": {
+  "n": 20,
+  "mean": {
+   "codex-with-setun": [
+    53061.85,
+    27939.44375,
+    90045.01249999994
+   ],
+   "codex": [
+    77889.95,
+    53702.923749999994,
+    107761.77249999998
+   ],
+   "claude-code": [
+    74018.6,
+    56832.2,
+    97476.00625
+   ],
+   "opencode": [
+    112277.3,
+    89717.13,
+    134940.10625
+   ]
+  },
+  "paired": {
+   "codex": {
+    "n": 20,
+    "gm_ratio": 1.9001976156169285,
+    "ci": [
+     1.2827977323387965,
+     2.730756958636795
+    ],
+    "wins": 16,
+    "wilcoxon_p": 0.0013561248779296875,
+    "t_p": 0.0021420241307523024,
+    "dz": 0.7250749079653729,
+    "holm_p": 0.002712249755859375
+   },
+   "claude-code": {
+    "n": 20,
+    "gm_ratio": 2.022854722881194,
+    "ci": [
+     1.320910904886474,
+     2.9971897941357923
+    ],
+    "wins": 16,
+    "wilcoxon_p": 0.0031948089599609375,
+    "t_p": 0.00193830848427538,
+    "dz": 0.7350108886544306,
+    "holm_p": 0.0031948089599609375
+   },
+   "opencode": {
+    "n": 19,
+    "gm_ratio": 3.485477394754741,
+    "ci": [
+     2.252073274678384,
+     5.023662243556635
+    ],
+    "wins": 17,
+    "wilcoxon_p": 0.00084686279296875,
+    "t_p": 6.162647339446872e-06,
+    "dz": 1.3664812489137945,
+    "holm_p": 0.00254058837890625
+   }
+  },
+  "growth": {
+   "codex-with-setun": {
+    "F": 3858.726086914169,
+    "F_ci": [
+     1647.4958460963283,
+     4725.954580538842
+    ],
+    "g": 1024.4751541601315,
+    "g_ci": [
+     925.2069040575414,
+     2049.767546681588
+    ],
+    "r2": 0.797565907567658,
+    "calls": 129,
+    "runs": 20,
+    "n_mean": 6.45,
+    "first_call_median": 1719.5,
+    "pred_vs_measured_r": 0.9862983220106802,
+    "pred_total_mean": 53061.85,
+    "measured_total_mean": 53061.85,
+    "curve": [
+     [
+      1,
+      1718.7,
+      20
+     ],
+     [
+      2,
+      3789.9,
+      20
+     ],
+     [
+      3,
+      5895.2,
+      20
+     ],
+     [
+      4,
+      7688.411764705882,
+      17
+     ],
+     [
+      5,
+      9573.307692307691,
+      13
+     ],
+     [
+      6,
+      11416.181818181818,
+      11
+     ],
+     [
+      7,
+      12437.5,
+      6
+     ]
+    ]
+   },
+   "codex": {
+    "F": 8943.81078668642,
+    "F_ci": [
+     7859.740275812382,
+     9552.17920048423
+    ],
+    "g": 1611.8614257713652,
+    "g_ci": [
+     1227.9773289734062,
+     2216.9868480357163
+    ],
+    "r2": 0.8157491173190224,
+    "calls": 112,
+    "runs": 20,
+    "n_mean": 5.6,
+    "first_call_median": 8024.0,
+    "pred_vs_measured_r": 0.9730843134918983,
+    "pred_total_mean": 77889.94999999998,
+    "measured_total_mean": 77889.95,
+    "curve": [
+     [
+      1,
+      8023.6,
+      20
+     ],
+     [
+      2,
+      10097.95,
+      20
+     ],
+     [
+      3,
+      12106.6,
+      20
+     ],
+     [
+      4,
+      14413.375,
+      16
+     ],
+     [
+      5,
+      17047.666666666668,
+      9
+     ],
+     [
+      6,
+      18418.0,
+      7
+     ],
+     [
+      7,
+      19615.2,
+      5
+     ],
+     [
+      8,
+      20715.4,
+      5
+     ]
+    ]
+   },
+   "claude-code": {
+    "F": 10632.519251435011,
+    "F_ci": [
+     9873.763310306646,
+     11115.482355450109
+    ],
+    "g": 584.8049956753073,
+    "g_ci": [
+     523.4059993102492,
+     1006.3777238904569
+    ],
+    "r2": 0.5566235818241111,
+    "calls": 118,
+    "runs": 20,
+    "n_mean": 5.9,
+    "first_call_median": 8972.0,
+    "pred_vs_measured_r": 0.993539948086466,
+    "pred_total_mean": 74018.59999999999,
+    "measured_total_mean": 74018.6,
+    "curve": [
+     [
+      1,
+      8971.1,
+      20
+     ],
+     [
+      2,
+      11386.25,
+      20
+     ],
+     [
+      3,
+      12352.75,
+      20
+     ],
+     [
+      4,
+      13307.65,
+      20
+     ],
+     [
+      5,
+      13628.3,
+      10
+     ],
+     [
+      6,
+      14303.714285714286,
+      7
+     ],
+     [
+      7,
+      14375.8,
+      5
+     ]
+    ]
+   },
+   "opencode": {
+    "F": 6955.933684904416,
+    "F_ci": [
+     6517.141193487225,
+     7344.395055488821
+    ],
+    "g": 1659.2967303889259,
+    "g_ci": [
+     1480.7775849976233,
+     1880.766137541782
+    ],
+    "r2": 0.6668689387553396,
+    "calls": 163,
+    "runs": 19,
+    "n_mean": 8.578947368421053,
+    "first_call_median": 682.0,
+    "pred_vs_measured_r": 0.9618084561356608,
+    "pred_total_mean": 118186.63157894737,
+    "measured_total_mean": 118186.63157894737,
+    "curve": [
+     [
+      1,
+      1682.2631578947369,
+      19
+     ],
+     [
+      2,
+      9193.263157894737,
+      19
+     ],
+     [
+      3,
+      11554.105263157895,
+      19
+     ],
+     [
+      4,
+      14359.0,
+      19
+     ],
+     [
+      5,
+      15677.78947368421,
+      19
+     ],
+     [
+      6,
+      17472.933333333334,
+      15
+     ],
+     [
+      7,
+      17799.214285714286,
+      14
+     ],
+     [
+      8,
+      18151.69230769231,
+      13
+     ],
+     [
+      9,
+      18520.384615384617,
+      13
+     ],
+     [
+      10,
+      19208.0,
+      7
+     ]
+    ]
+   }
+  },
+  "per_task": {
+   "go/alphametics": {
+    "codex-with-setun": 37059,
+    "codex": 43187,
+    "claude-code": 251623,
+    "opencode": 133473
+   },
+   "go/bowling": {
+    "codex-with-setun": 45634,
+    "codex": 89052,
+    "claude-code": 93854,
+    "opencode": 178349
+   },
+   "go/hexadecimal": {
+    "codex-with-setun": 27672,
+    "codex": 72983,
+    "claude-code": 51866,
+    "opencode": 119730
+   },
+   "go/matrix": {
+    "codex-with-setun": 22446,
+    "codex": 118550,
+    "claude-code": 50293,
+    "opencode": 149771
+   },
+   "go/protein-translation": {
+    "codex-with-setun": 19010,
+    "codex": 40185,
+    "claude-code": 44681,
+    "opencode": 56237
+   },
+   "go/wordy": {
+    "codex-with-setun": 19871,
+    "codex": 38906,
+    "claude-code": 66077,
+    "opencode": 136735
+   },
+   "python/bowling": {
+    "codex-with-setun": 355903,
+    "codex": 52143,
+    "claude-code": 51826,
+    "opencode": 85966
+   },
+   "python/dominoes": {
+    "codex-with-setun": 10120,
+    "codex": 29626,
+    "claude-code": 43618,
+    "opencode": 112562
+   },
+   "python/forth": {
+    "codex-with-setun": 61820,
+    "codex": 61526,
+    "claude-code": 50475,
+    "opencode": 130026
+   },
+   "python/hangman": {
+    "codex-with-setun": 35059,
+    "codex": 41985,
+    "claude-code": 42987,
+    "opencode": 50933
+   },
+   "python/paasio": {
+    "codex-with-setun": 65730,
+    "codex": 130963,
+    "claude-code": 79167,
+    "opencode": 0
+   },
+   "python/tree-building": {
+    "codex-with-setun": 20021,
+    "codex": 46507,
+    "claude-code": 46996,
+    "opencode": 117753
+   },
+   "python/two-bucket": {
+    "codex-with-setun": 9233,
+    "codex": 29357,
+    "claude-code": 53696,
+    "opencode": 52876
+   },
+   "python/variable-length-quantity": {
+    "codex-with-setun": 10502,
+    "codex": 42640,
+    "claude-code": 107813,
+    "opencode": 52882
+   },
+   "rust/alphametics": {
+    "codex-with-setun": 51645,
+    "codex": 60053,
+    "claude-code": 129458,
+    "opencode": 220871
+   },
+   "rust/grep": {
+    "codex-with-setun": 84534,
+    "codex": 256729,
+    "claude-code": 59812,
+    "opencode": 186944
+   },
+   "rust/luhn-from": {
+    "codex-with-setun": 12607,
+    "codex": 29044,
+    "claude-code": 65813,
+    "opencode": 105047
+   },
+   "rust/nucleotide-codons": {
+    "codex-with-setun": 121201,
+    "codex": 113526,
+    "claude-code": 98003,
+    "opencode": 90581
+   },
+   "rust/scale-generator": {
+    "codex-with-setun": 33687,
+    "codex": 31731,
+    "claude-code": 46976,
+    "opencode": 141857
+   },
+   "rust/simple-cipher": {
+    "codex-with-setun": 17483,
+    "codex": 229106,
+    "claude-code": 45338,
+    "opencode": 122953
+   }
+  }
+ }
+}

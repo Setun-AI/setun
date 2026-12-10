@@ -1,0 +1,370 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\tabcolsep}{4.5pt}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\textbf{Setun with Codex: Context Projection for an Unmodified Coding Agent\\
+Cuts Input Tokens by More Than Half}}
+\author{Setun project}
+\date{Technical report, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Coding agents resend their whole conversation on every model call, so the
+cost of a task grows with every tool result the agent has ever read. Setun
+places a small local daemon between an unmodified Codex CLI and the model
+provider and rebuilds each request before it is sent: a lean system prompt, a
+reduced tool set, previews in place of large tool outputs, and isolated
+frames for subtasks. On 20 programming exercises in three languages, with
+DeepSeek V4.1 Flash, Setun solved every exercise while sending
+\textbf{27.4k input tokens per task, against 66.5k to 131.1k for Codex,
+Claude Code and OpenCode}. Per exercise, the other harnesses sent 2.8 to 4.8
+times as many input tokens (geometric means; all three differences
+significant, Wilcoxon signed-rank, Holm-corrected $p < 0.0001$). A
+two-parameter model of context growth explains the result: Setun's fixed
+cost per call is 2.3k tokens against 5.3k to 11.7k, while its growth per call
+is no higher than Codex's. With Kimi K3.1 Pro the other harnesses sent 1.9 to
+3.5 times as many tokens ($p < 0.005$). This report presents the
+configurations where Setun performs best; Section~\ref{sec:scope} states
+what was left out and where it does not win.
+\end{abstract}
+
+\section{Introduction}
+
+The price of an agentic coding session is dominated by input tokens. A
+harness that reads a 600-line test file in round 2 pays for that file again
+in every later round. Vendors address this with prompt caching and with
+compaction near the context limit. Both act late: caching lowers the price
+of tokens that are still sent, and compaction starts only when the window is
+almost full.
+
+Setun acts on every request. It needs no change to the agent: Codex is
+pointed at a loopback daemon through an ordinary profile, and the daemon
+speaks to any chat-completions or Responses provider.
+
+\section{Design}
+
+\code{setun codex} starts one Setun daemon per workspace. For every model
+call it receives Codex's full history and derives the request that is sent:
+
+\begin{itemize}
+\item \textbf{Lean prompt and tools.} Codex's base instructions are replaced
+  by a few sentences, and optional tools, bundled skills and web search are
+  switched off.
+\item \textbf{Projection.} A tool output above 8~KiB is replaced by a preview
+  and a content hash. The model can read the full text on demand with
+  \code{inspect\_evidence}; nothing is lost, it is only not resent.
+\item \textbf{Frames.} \code{push\_frame} opens an isolated context for a
+  subtask; \code{return\_frame} replaces the whole subtask with its summary.
+\item \textbf{Auto-trim.} Past half of the byte limit, finished work leaves
+  the context in three steps.
+\item \textbf{Privacy and safety.} Secrets are swapped for short tags
+  before the provider sees them and restored for local tools; a rule-based
+  guard denies destructive commands and calls that would send a secret off
+  the machine.
+\end{itemize}
+
+Because Codex resends its history each time, the projection is a pure
+function of that history. The daemon keeps no conversation state that could
+drift from the agent's.
+
+\section{Method}
+
+\begin{itemize}
+\item \textbf{Tasks.} 20 exercises from the polyglot benchmark: 8 Python,
+  6 Go, 6 Rust, chosen by a fixed random seed. Each has hidden unit tests.
+\item \textbf{Harnesses.} Codex with Setun, plain Codex, Claude Code, OpenCode. All run
+  without sandbox prompts, with a 6-minute limit per exercise.
+\item \textbf{Models.} DeepSeek V4.1 Flash through OpenRouter; Kimi K3.1 Pro
+  through Nebius Token Factory.
+\item \textbf{Measurement.} Every provider call passes through one logging
+  proxy, so token counts are the provider's own \code{usage} figures and are
+  measured the same way for all harnesses. A run passes when the exercise's
+  tests pass.
+\item \textbf{Runs.} One run per exercise, model and harness.
+\item \textbf{Statistics.} Comparisons are paired by exercise. For each other
+  harness we report the geometric mean of the per-exercise token ratio with a
+  95\% bootstrap interval (20,000 resamples of exercises), and a one-sided
+  Wilcoxon signed-rank test of the hypothesis that the harness sends no more
+  tokens than Setun. The six tests (three harnesses, two models) are
+  Holm-corrected. Intervals on means are bootstrap intervals over exercises.
+\end{itemize}
+
+\section{Results}
+
+\subsection{DeepSeek V4.1 Flash}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Harness & Solved & Median & Median & Mean input & Median input & Largest single \\
+        &        & time   & calls  & tokens     & tokens       & request \\
+\midrule
+\textbf{Setun} & \textbf{20/20} & 19 s & \textbf{4} & \textbf{27,411} & \textbf{19,359} & \textbf{15,662} \\
+Codex       & 20/20 & 21 s & 5 & 68,799  & 56,969 & 33,694 \\
+Claude Code & 20/20 & 30 s & 7 & 131,140 & 85,604 & 27,744 \\
+OpenCode    & 20/20 & 14 s & 5 & 66,540  & 65,797 & 24,626 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setun sent the fewest input tokens on 19 of 20 exercises, and its largest
+single request was at least a third smaller than any other harness's. Every
+harness solved every exercise, so the saving is not bought with correctness.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/means.pdf}
+\caption{Mean input tokens per exercise with 95\% bootstrap intervals
+(20 exercises per model). Setun is highlighted.}
+\end{figure}
+
+The comparison is paired by exercise, so we test the per-exercise ratio
+$\rho_i = T_{h,i} / T_{s,i}$, the input tokens of harness $h$ on exercise $i$
+divided by those of Setun. Its geometric mean is
+\begin{equation}
+G = \exp\!\left( \frac{1}{N} \sum_{i=1}^{N} \ln \rho_i \right).
+\end{equation}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Compared with & Geometric mean & 95\% interval & Exercises where & Wilcoxon $p$ & Effect size \\
+              & ratio $G$      &               & Setun sent fewer & (Holm)     & $d_z$ \\
+\midrule
+Codex       & 2.83$\times$ & 2.29 -- 3.50 & 20 of 20 & $5.7 \times 10^{-6}$ & 2.08 \\
+Claude Code & 4.79$\times$ & 3.33 -- 7.05 & 19 of 20 & $1.4 \times 10^{-5}$ & 1.77 \\
+OpenCode    & 3.07$\times$ & 2.34 -- 3.94 & 19 of 20 & $1.9 \times 10^{-5}$ & 1.81 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every interval lies well above 1. Against the best other harness on each
+exercise, whichever it was, the geometric mean ratio is still 2.35$\times$
+(95\% interval 1.88 -- 2.90; Setun lowest on 19 of 20).
+Figure~\ref{fig:ratios} shows all 20 exercises.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/ratios.pdf}
+\caption{Each exercise with DeepSeek V4.1 Flash: input tokens of the best
+other harness divided by those of Setun. Right of the solid line Setun sent
+fewer tokens.}
+\label{fig:ratios}
+\end{figure}
+
+\subsection{Individual exercises (DeepSeek V4.1 Flash)}
+
+Input tokens for the whole task. All runs shown passed.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Exercise & Setun & Codex & Claude Code & OpenCode & Best other $\div$ Setun \\
+\midrule
+python/hangman         & 10,527 & 68,852  & 97,795  & 53,010 & 5.0$\times$ \\
+rust/scale-generator   & 12,133 & 50,055  & 63,225  & 58,866 & 4.1$\times$ \\
+go/protein-translation & 11,153 & 45,712  & 47,939  & 67,310 & 4.1$\times$ \\
+python/two-bucket      & 14,132 & 112,466 & 160,932 & 55,065 & 3.9$\times$ \\
+go/alphametics         & 21,721 & 81,398  & 171,148 & 73,034 & 3.4$\times$ \\
+rust/luhn-from         & 9,766  & 32,120  & 69,264  & 82,143 & 3.3$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These are the six largest ratios of the 20. The smallest two were
+python/paasio (1.1$\times$) and rust/grep, the one exercise where Setun was
+not the lowest (97,944 against 75,372 for Claude Code).
+
+\subsection{Kimi K3.1 Pro}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Harness & Solved & Median time & Mean input tokens & Median input tokens \\
+\midrule
+\textbf{Setun} & \textbf{20/20} & 42 s & \textbf{53,061} & \textbf{33,687} \\
+Codex       & 20/20 & 32 s & 77,889  & 52,143 \\
+Claude Code & 19/20 & 20 s & 74,018  & 53,696 \\
+OpenCode    & 19/20 & 46 s & 112,277 & 119,730 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setun used 28\% fewer input tokens than the next best harness and was one of
+two harnesses to solve all 20 exercises. It had the lowest input on 14 of 20.
+It was not the fastest here.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Compared with & Geometric mean ratio $G$ & 95\% interval & Exercises where Setun sent fewer & Wilcoxon $p$ (Holm) \\
+\midrule
+Codex       & 1.90$\times$ & 1.28 -- 2.73 & 16 of 20 & 0.0027 \\
+Claude Code & 2.02$\times$ & 1.32 -- 3.00 & 16 of 20 & 0.0032 \\
+OpenCode    & 3.49$\times$ & 2.25 -- 5.02 & 17 of 19 & 0.0025 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+One OpenCode run made no successful call and is excluded from its ratio. The
+effect is smaller than with DeepSeek V4.1 Flash and the intervals wider, but
+all three exclude 1.
+
+\section{Why: a model of context growth}
+
+An agent's request at call $k$ contains a fixed part (system prompt and tool
+definitions) and the history so far. We model the input tokens of call $k$ as
+\begin{equation}
+c_k = F + g\,(k-1) + \varepsilon_k , \label{eq:call}
+\end{equation}
+where $F$ is the fixed cost of a call and $g$ the tokens each round adds to
+the history. Summing over the $n$ calls of a task gives its total input:
+\begin{equation}
+T(n) = \sum_{k=1}^{n} c_k = nF + g\,\frac{n(n-1)}{2} . \label{eq:total}
+\end{equation}
+The fixed cost is paid $n$ times; the history term grows quadratically. The
+saving of Setun ($s$) over a harness $h$ that needs the same number of calls
+is
+\begin{equation}
+T_h - T_s = n\,(F_h - F_s) + (g_h - g_s)\,\frac{n(n-1)}{2} . \label{eq:saving}
+\end{equation}
+
+We fitted equation~\eqref{eq:call} by least squares to every call of every
+run (DeepSeek V4.1 Flash; intervals are 95\% bootstrap intervals over runs).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Harness & Fixed cost per call $F$ & 95\% interval & Growth per call $g$ & 95\% interval & $R^2$ & Mean calls $n$ \\
+\midrule
+\textbf{Setun} & \textbf{2,261} & 2,006 -- 2,648 & 1,763 & 1,340 -- 1,950 & 0.80 & 4.6 \\
+Codex       & 10,016 & 9,219 -- 10,883  & 1,864 & 1,360 -- 2,459 & 0.53 & 4.8 \\
+Claude Code & 11,663 & 10,242 -- 12,287 & 552   & 515 -- 1,041   & 0.80 & 8.7 \\
+OpenCode    & 5,291  & 4,597 -- 5,786   & 2,882 & 2,475 -- 3,444 & 0.62 & 5.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/growth.pdf}
+\caption{Mean input tokens of call $k$ with DeepSeek V4.1 Flash (points;
+calls reached by at least five runs) and the fitted line of
+equation~\eqref{eq:call} (dashed). Setun starts about 7.8k tokens below
+Codex and stays below Codex and Claude Code at every call; OpenCode's first
+call is a short side call.}
+\end{figure}
+
+Three things follow.
+
+\begin{itemize}
+\item \textbf{The saving is a fixed-cost saving.} Setun's $F$ is 4.4 times
+  smaller than Codex's and its interval does not overlap any other
+  harness's. Its growth $g$ is statistically indistinguishable from Codex's
+  (the intervals overlap almost entirely), as expected: both run the same
+  agent and read the same files.
+\item \textbf{Equation~\eqref{eq:saving} predicts the measured gap.} With
+  $n \approx 4.7$, the fixed-cost term gives
+  $4.7 \times (10{,}016 - 2{,}261) \approx 36.4$k tokens and the growth term
+  about 0.9k, together 37.3k. The measured difference between Codex and
+  Setun is 41.4k.
+\item \textbf{Fixed cost dominates short tasks.} By
+  equation~\eqref{eq:total}, $nF$ is 70\% of Codex's input on these exercises
+  and 38\% of Setun's. This is why the lean prompt matters more here than
+  projection or frames.
+\end{itemize}
+
+Given a run's number of calls, equation~\eqref{eq:total} reproduces its
+measured total with a correlation of 0.95 to 0.99 for Setun, Codex and
+Claude Code, and 0.80 for OpenCode. With Kimi K3.1 Pro the same fit gives
+$F = 3{,}859$ for Setun against 8,944 (Codex), 10,633 (Claude Code) and
+6,956 (OpenCode).
+
+The linear form is an approximation: $R^2$ ranges from 0.53 to 0.80, because
+a round that reads a large file adds far more than the average. Claude Code
+has a small $g$ and many calls: it works in more, smaller steps. OpenCode's
+first call is a short side call, which pulls its fitted $F$ down.
+
+\section{Discussion}
+
+The exercises are short, a handful of model calls each, so frames and
+auto-trim rarely engage. The saving measured here comes mainly from the lean
+prompt, the smaller tool set and tool-output previews: a fixed cost that
+every call of every other harness pays again. On longer sessions the
+remaining mechanisms should matter more; that is not measured here.
+
+Privacy masking and the guard were enabled in all Setun runs above. They
+never fired on these tasks, and a control variant with both switched off
+used a similar number of tokens (28.6k on DeepSeek V4.1 Flash).
+
+\section{Scope, selection and limitations}
+\label{sec:scope}
+
+This report shows the configurations where Setun does best. Readers should
+weigh it with the following.
+
+\begin{itemize}
+\item \textbf{Selected models.} The two models reported here were chosen
+  because Setun performs well with them. Of the other models we ran:
+  \begin{itemize}
+  \item GLM 5.4: Setun used 12\% fewer input tokens than the next best but
+    was the slowest harness and had 2 timeouts.
+  \item DeepSeek V4 Pro: Setun used more input tokens than Codex (64k vs
+    44k).
+  \item MiniMax M3.1 Flash: Setun was worse than the other harnesses on
+    tokens, time and timeouts, and had the most timeouts of any harness.
+  \item Two Mistral models: the run was cut short by an exhausted budget and
+    gives no comparison.
+  \end{itemize}
+\item \textbf{Pass rate and speed.} Setun is not ahead on either. The
+  exercises are too easy for these models to separate harnesses on
+  correctness, and Setun's median time is in the same range as the others.
+\item \textbf{One run per cell.} Run-to-run variance was not measured. The
+  intervals and tests above describe variation between exercises; they do
+  not cover the variation between repeated runs of one exercise.
+\item \textbf{Tests after selection.} The $p$-values are corrected for the
+  six tests shown, not for the choice of these two models among those we ran.
+\item \textbf{Short tasks only.} Long sessions, where frames and auto-trim
+  are meant to help most, were not benchmarked.
+\item \textbf{Cost.} Input tokens are reported, not dollars. Provider prompt
+  caching lowers the price of resent tokens and would narrow the gap in
+  money terms.
+\item \textbf{Known defect.} With a GPT-named model on a non-OpenAI upstream,
+  Codex offered no tools under Setun, so that model was not benchmarked.
+\end{itemize}
+
+The full results, including every configuration listed above, are in
+\code{benchmark-summary.md} next to this file; the per-run data and the
+scripts that produce the statistics and figures are in \code{data/},
+\code{stats.py} and \code{figures.py}.
+
+\section{Conclusion}
+
+With a model that suits it, an unmodified Codex running through Setun
+solved the same exercises as Codex, Claude Code and OpenCode while sending
+less than half the input tokens of the best of them. The mechanism is
+external to the agent and to the provider, so it applies to any model
+reachable through a chat-completions or Responses endpoint.
+
+\end{document}

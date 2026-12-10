@@ -1,0 +1,24 @@
+Setun 0.1 — persistent Rust agent runtime (Unix)
+
+Commands:
+  setun run --workspace DIR --task TEXT [provider/budget options]
+  setun resume --workspace DIR --session ID [--instruction TEXT] [--fork SEQ]
+  setun inspect --workspace DIR --session ID [--events | --frame ID]
+  setun inspect --workspace DIR --artifact SHA256
+  setun doctor --workspace DIR
+  setun wasm-run --workspace DIR --code CODE [--name scratch] [--fuel N] [--reset]
+                 [--verify-spec sum_list.v1] [--lean-bin TRUSTED_PATH] [--session ID]
+  setun wasm-list --workspace DIR [--session ID]
+  setun wasm-fork --workspace DIR --name SOURCE --to NEW [--session ID]
+  setun work-verify --workspace DIR --execution-handle HASH --spec-id sum_list.v1
+                    [--lean-bin TRUSTED_PATH] [--session ID]
+  setun benchmark --workspace DIR --task TEXT [--label LABEL] [provider options]
+
+Provider: --endpoint URL (full chat/completions URL), --model NAME,
+          --key-env NAME (default OPENAI_API_KEY; value is never persisted)
+Budgets:  --turns 32 --tools 64 --tokens 100000 --seconds 300
+Policy:   --policy recoverable-frames | plain-loop
+Shell:    --enable-shell (UNSANDBOXED, explicit opt-in; run/benchmark only)
+Resume preserves config/budgets; supplied budget values replace total ceilings.
+Benchmark runs both policies in separate newly created empty workspaces.
+Stdout is JSONL. Ctrl-C/TERM persists a cancellation boundary.

@@ -1,0 +1,9 @@
+/target/
+/.setun/
+/bench-work/
+.env
+*.sqlite*
+__pycache__/
+*.aux
+*.log
+.DS_Store
