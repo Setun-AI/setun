@@ -66,12 +66,10 @@ pub fn wipe_managed_store(workspace: &Path, execute: bool) -> Result<Value> {
     let dir = workspace.join(".setun");
     ensure!(dir.exists(), "no managed store");
     validate(&dir)?;
-    let lock = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(dir.join("lock"))?;
+    let lock = crate::store::open_state_file(
+        &dir.join("lock"),
+        OpenOptions::new().create(true).read(true).write(true),
+    )?;
     ensure!(
         unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0,
         "workspace is in use by another Setun process"
@@ -89,7 +87,7 @@ pub fn wipe_managed_store(workspace: &Path, execute: bool) -> Result<Value> {
     let path = dir.join("store.sqlite");
     let mut counts = serde_json::Map::new();
     if path.exists() {
-        let db = Db::open(&path)?;
+        let db = Db::open_private(&path)?;
         for row in db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")? {
             ensure!(
                 TABLES.contains(&row[0].as_str()),
@@ -106,16 +104,16 @@ pub fn wipe_managed_store(workspace: &Path, execute: bool) -> Result<Value> {
         return Ok(report);
     }
     if !pending.exists() {
-        let mut f = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&pending)?;
+        let mut f = crate::store::open_state_file(
+            &pending,
+            OpenOptions::new().create_new(true).write(true),
+        )?;
         f.write_all(MARKER)?;
         f.sync_all()?;
         sync_dir(&dir)?;
     }
     if path.exists() {
-        let db = Db::open(&path)?;
+        let db = Db::open_private(&path)?;
         let checkpoint = db.query("PRAGMA wal_checkpoint(TRUNCATE)")?;
         ensure!(
             checkpoint.first().is_some_and(|r| r.len() == 3
@@ -140,7 +138,7 @@ pub fn wipe_managed_store(workspace: &Path, execute: bool) -> Result<Value> {
         }
     }
     sync_dir(&dir)?;
-    let db = Db::open(&path)?;
+    let db = Db::open_private(&path)?;
     db.exec("PRAGMA journal_mode=DELETE; PRAGMA user_version=0;")?;
     ensure!(
         db.query("PRAGMA integrity_check")? == vec![vec!["ok".to_owned()]],
@@ -167,7 +165,7 @@ pub fn wipe_managed_store(workspace: &Path, execute: bool) -> Result<Value> {
             fs::remove_file(p)?;
         }
     }
-    let db = Db::open(&path)?;
+    let db = Db::open_private(&path)?;
     ensure!(
         db.query("SELECT name FROM sqlite_master")?.is_empty(),
         "fresh read retained objects"

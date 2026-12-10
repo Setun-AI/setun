@@ -5,11 +5,12 @@
 <h1 align="center">Setun</h1>
 
 <p align="center">
-  <b>Keep what your coding agent sends to the model small and recoverable.</b>
+  <b>Give your model less to read and more room to work.</b>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> ·
+  <a href="#codex-quickstart">Quickstart</a> ·
+  <a href="#self-hosted-models">Self-hosted models</a> ·
   <a href="#usage">Use</a> ·
   <a href="docs/codex-mode.md">Codex</a> ·
   <a href="docs/harnesses.md">Harnesses</a> ·
@@ -22,31 +23,64 @@
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey" alt="platform: macOS | Linux">
 </p>
 
-Setun is context management for coding agents. It keeps what the model is sent
-small and recoverable: a lean prompt, previews in place of large tool outputs,
-isolated frames for subtasks, and a store from which everything hidden can be
-read back.
+Setun keeps your coding agent's context lean. It sends previews of large tool
+outputs and keeps the captured text available to retrieve. Frames give subtasks
+their own working context and carry the findings forward as summaries. That
+leaves more of the context window for the code and decisions in front of the
+model.
+
+## Codex quickstart
+
+You’ll need macOS or Linux, Git, Rust 1.95+, and the system SQLite development
+library (`libsqlite3`, included in the macOS SDK or available as `libsqlite3-dev`
+on Debian and Ubuntu). Install the Codex CLI and sign in with `codex login`.
+
+Run these commands from a Git project you want Codex to read.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Setun-AI/setun/main/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+setun-codex install
+setun-codex exec "Summarize this repository in three bullets without editing files."
 ```
 
-The repository has two parts.
+The run prints `provider: setun` and returns a repository summary. Run
+`setun-codex tree` in the same project to see the recorded session.
+`setun-codex` opens an interactive session, where `/tree` shows the frame tree
+and `/clean` folds finished turns into summaries.
 
-| Part | What it is | Where |
-|---|---|---|
-| **Core** | A Rust agent runtime with durable frames, evidence recovery, a content-addressed store and a chat-completions tool loop | `src/`, `crates/`, [docs/core-runtime.md](docs/core-runtime.md) |
-| **Codex integration (`setun-codex`)** | A local daemon that puts the same context management under an unmodified Codex CLI | `src/codex/`, [docs/codex-mode.md](docs/codex-mode.md) |
+Setun stores session history and captured tool output in `.setun/` with
+owner-only access. In a Git project it adds a local exclude rule when needed.
+Git continues to track any files that were already added to its index.
+See the [Codex guide](docs/codex-mode.md) for hook trust and storage details.
 
-Integrations for other harnesses will be added next to the Codex one.
+## Self-hosted models
+
+**Fit more of the task into the context you serve.** Smaller context windows
+fill quickly with file reads, build logs, and completed work. Setun gives each
+subtask a focused context and keeps its findings and evidence available when
+the next task needs them.
+
+Point Codex at your own OpenAI-compatible chat-completions endpoint. Use the
+URL and ID of a model served with tool calling enabled. Set
+`LOCAL_MODEL_API_KEY` if your server requires authentication.
+
+```sh
+setun-codex --upstream http://127.0.0.1:8000/v1/chat/completions \
+  --model your-served-model --key-env LOCAL_MODEL_API_KEY \
+  exec "Summarize this repository in three bullets without editing files."
+```
+
+Use `--context-bytes` to set the serialized request budget. See
+[Codex options](docs/codex-mode.md#options) and [other harnesses](docs/harnesses.md)
+for provider and model configuration.
 
 ## Results
 
-On 20 programming exercises with DeepSeek V4.1 Flash, Codex running through
-setun-codex solved every exercise with 27.4k input tokens per task, against 66.5k to
-131.1k for Codex, Claude Code and OpenCode. The report gives the method, the
-statistics, the model that explains the saving, and the configurations where
-setun-codex does not win.
+With DeepSeek V4.1 Flash on OpenRouter, Setun used **27.4k input tokens per
+task**, versus **68.8k** for plain Codex. Both passed all 20 programming
+exercises. The lean prompt and smaller tool set account for most of the savings
+on these short tasks. The report covers the method and results across models.
 
 - [report/setun-codex.pdf](report/setun-codex.pdf): the report
 - [report/setun-codex.tex](report/setun-codex.tex): its LaTeX source
@@ -54,15 +88,10 @@ setun-codex does not win.
 
 ## Install
 
-Requirements: git, Rust 1.95+ and the system SQLite library (`libsqlite3`; part
-of the macOS SDK, `libsqlite3-dev` on Debian and Ubuntu). macOS and Linux.
+See the [quickstart](#codex-quickstart) for build prerequisites and the installer.
 The optional Lean work check, and the two tests that exercise it, need Lean
 4.34.1 installed with elan or named by `SETUN_LEAN_BIN`; see
 [docs/lean-gate.md](docs/lean-gate.md).
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Setun-AI/setun/main/install.sh | sh
-```
 
 [install.sh](install.sh) clones the repository, builds it and copies the binary
 to `~/.local/bin` as `setun` and `setun-codex`. Set `SETUN_BIN_DIR` for another
@@ -73,8 +102,9 @@ From a checkout:
 ```sh
 cargo build --release --locked
 cargo test --locked
+mkdir -p ~/.local/bin
 cp target/release/setun ~/.local/bin/setun
-cp target/release/setun ~/.local/bin/setun-codex   # the same binary; under this name it is `setun codex`
+cp target/release/setun ~/.local/bin/setun-codex
 ```
 
 ## Usage
@@ -119,19 +149,12 @@ holds the real one.
 
 ### Codex
 
-Set up once:
+After the [quickstart](#codex-quickstart), use these commands from your project
+to check or stop the workspace daemon.
 
 ```sh
-setun-codex install                 # writes a Codex profile; plain `codex` is unaffected
-```
-
-Run:
-
-```sh
-cd my-project
-setun-codex                         # interactive Codex with Setun context management
-setun-codex exec "fix the failing test"
-setun-codex status | stop           # the workspace daemon
+setun-codex status
+setun-codex stop
 ```
 
 In a session:
@@ -159,7 +182,8 @@ Run:
 cd my-project
 setun harness pi --model deepseek/deepseek-v4.1-flash-1017           # interactive Pi
 setun harness pi --model deepseek/deepseek-v4.1-flash-1017 --print   # show the launch, run nothing
-setun harness status | stop                                          # the workspace daemon
+setun harness status
+setun harness stop
 ```
 
 Arguments after `--` are passed to Pi unchanged.
@@ -180,7 +204,8 @@ Run:
 ```sh
 setun harness list                  # the supported harnesses and how each is connected
 setun harness opencode --model deepseek/deepseek-v4.1-flash-1017 -- run "fix the failing test"
-setun harness status | stop         # the workspace daemon
+setun harness status
+setun harness stop
 ```
 
 The harness's own configuration is not changed: Setun writes a private one
@@ -197,7 +222,8 @@ Run:
 cd my-project
 setun harness claude                            # interactive Claude Code, with its own login
 setun harness claude -- -p "fix the failing test"
-setun harness status | stop                     # the workspace daemon
+setun harness status
+setun harness stop
 ```
 
 Claude Code keeps its own configuration, login and model choice. Setun sets
@@ -210,7 +236,7 @@ With a key of your own instead of the login:
 
 ```sh
 export ANTHROPIC_API_KEY=...
-setun harness claude --upstream anthropic --key-env ANTHROPIC_API_KEY --model <claude-model>
+setun harness claude --upstream anthropic --key-env ANTHROPIC_API_KEY --model your-claude-model
 ```
 
 Claude Code also runs against any chat-completions upstream, and every other
@@ -219,7 +245,7 @@ harness can use Anthropic directly:
 ```sh
 setun harness claude --upstream https://openrouter.ai/api/v1/chat/completions \
   --model deepseek/deepseek-v4.1-flash-1017
-setun harness pi --upstream anthropic --key-env ANTHROPIC_API_KEY --model <claude-model>
+setun harness pi --upstream anthropic --key-env ANTHROPIC_API_KEY --model your-claude-model
 ```
 
 Extended thinking is off under Setun, and images are not passed on; see
@@ -230,6 +256,7 @@ Extended thinking is off under Setun, and images are not passed on; see
 Setun's own agent runtime, without a harness:
 
 ```sh
+mkdir -p target/demo
 cargo run -- run --workspace target/demo --task fixture-root \
   --endpoint fixture://scripted --model deterministic-fixture --tokens 1000000
 ```

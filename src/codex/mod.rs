@@ -336,7 +336,7 @@ fn run_daemon(args: &[String]) -> Result<()> {
     let daemon = gateway::Daemon::bind(&parsed.workspace, parsed.options.clone(), parsed.port, key)?;
     let record = json!({"pid":std::process::id(),"port":daemon.port,"url":daemon.url(),"workspace":daemon.workspace,"options":parsed.options.public(),"build":build_id(),"started_ms":crate::control::unix_ms()});
     let file = daemon_file(&daemon.workspace);
-    std::fs::write(&file, record.to_string())?;
+    crate::store::write_state_file(&file, record.to_string().as_bytes())?;
     println!("{record}");
     crate::control::install_signals();
     {
@@ -492,13 +492,12 @@ fn ensure_daemon(parsed: &Parsed) -> Result<Value> {
             std::thread::sleep(Duration::from_millis(100));
         }
     }
-    let directory = workspace.join(".setun");
-    std::fs::create_dir_all(&directory)?;
+    let directory = crate::store::state_directory(&workspace)?;
     let _ = std::fs::remove_file(daemon_file(&workspace));
-    let log = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(directory.join("codexd.log"))?;
+    let log = crate::store::open_state_file(
+        &directory.join("codexd.log"),
+        std::fs::OpenOptions::new().create(true).append(true),
+    )?;
     let mut command = std::process::Command::new(std::env::current_exe()?);
     command
         .arg("codexd")

@@ -30,6 +30,17 @@ pub fn quote(s: &str) -> String {
 }
 pub struct Db(*mut c_void);
 impl Db {
+    pub(crate) fn open_private(path: &std::path::Path) -> Result<Self> {
+        crate::store::open_state_file(
+            path,
+            std::fs::OpenOptions::new()
+                .create(true)
+                .read(true)
+                .write(true),
+        )?;
+        Self::open(path)
+    }
+
     pub fn open(path: &std::path::Path) -> Result<Self> {
         let name = CString::new(path.as_os_str().as_encoded_bytes())?;
         let mut db = ptr::null_mut();

@@ -6,9 +6,141 @@ use std::os::fd::AsRawFd;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    fs::{File, OpenOptions},
-    path::Path,
+    fs::{self, DirBuilder, File, OpenOptions, Permissions},
+    io::{Read, Write},
+    os::unix::{
+        ffi::OsStrExt,
+        fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    },
+    path::{Path, PathBuf},
+    process::Command,
 };
+
+pub(crate) fn state_directory(workspace: &Path) -> Result<PathBuf> {
+    let workspace = workspace.canonicalize()?;
+    let directory = workspace.join(".setun");
+    match DirBuilder::new().mode(0o700).create(&directory) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error.into()),
+    }
+    let dir = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(&directory)
+        .context("cannot open .setun as a directory without following symlinks")?;
+    if dir.metadata()?.permissions().mode() & 0o7777 != 0o700 {
+        dir.set_permissions(Permissions::from_mode(0o700))?;
+    }
+    exclude_state_from_git(&workspace)?;
+    Ok(directory)
+}
+
+fn exclude_state_from_git(workspace: &Path) -> Result<()> {
+    if !workspace.ancestors().any(|dir| dir.join(".git").exists()) {
+        return Ok(());
+    }
+    let git = || {
+        let mut command = Command::new("git");
+        command
+            .current_dir(workspace)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE");
+        command
+    };
+    let ignored = || -> Result<bool> {
+        let output = git()
+            .args(["check-ignore", "--quiet", "--no-index", "--", ".setun/"])
+            .output()?;
+        match output.status.code() {
+            Some(0) => Ok(true),
+            Some(1) => Ok(false),
+            _ => bail!(
+                "cannot check Git ignore rules: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ),
+        }
+    };
+    if ignored()? {
+        return Ok(());
+    }
+    let output = git()
+        .args(["rev-parse", "--git-path", "info/exclude"])
+        .output()?;
+    ensure!(
+        output.status.success(),
+        "cannot locate Git's local exclude file"
+    );
+    let path = output
+        .stdout
+        .strip_suffix(b"\n")
+        .context("missing Git exclude path")?;
+    let path = workspace.join(std::ffi::OsStr::from_bytes(path));
+    fs::create_dir_all(path.parent().context("missing Git exclude parent")?)?;
+    let mut exclude = OpenOptions::new()
+        .read(true)
+        .append(true)
+        .create(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .context("cannot open Git's local exclude file")?;
+    ensure!(
+        exclude.metadata()?.is_file(),
+        "Git exclude must be a regular file"
+    );
+    ensure!(
+        unsafe { libc::flock(exclude.as_raw_fd(), libc::LOCK_EX) } == 0,
+        "cannot lock Git's local exclude file"
+    );
+    // Recheck while holding the lock so concurrent Setun launches add one rule.
+    if !ignored()? {
+        let mut contents = Vec::new();
+        exclude.read_to_end(&mut contents)?;
+        if !contents
+            .split(|&byte| byte == b'\n')
+            .any(|line| line == b".setun/")
+        {
+            let rule = if contents.is_empty() || contents.ends_with(b"\n") {
+                b".setun/\n".as_slice()
+            } else {
+                b"\n.setun/\n".as_slice()
+            };
+            exclude.write_all(rule)?;
+        }
+        ensure!(
+            ignored()?,
+            "Git still includes .setun/; add it to the workspace's .gitignore before running Setun"
+        );
+    }
+    Ok(())
+}
+
+pub(crate) fn open_state_file(path: &Path, options: &mut OpenOptions) -> Result<File> {
+    let file = options
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .with_context(|| format!("cannot open Setun state file {}", path.display()))?;
+    let metadata = file.metadata()?;
+    ensure!(
+        metadata.is_file() && metadata.nlink() == 1,
+        "Setun state requires a regular file with one link: {}",
+        path.display()
+    );
+    if metadata.permissions().mode() & 0o7777 != 0o600 {
+        file.set_permissions(Permissions::from_mode(0o600))?;
+    }
+    Ok(file)
+}
+
+pub(crate) fn write_state_file(path: &Path, contents: &[u8]) -> Result<()> {
+    let mut file = open_state_file(path, OpenOptions::new().create(true).write(true))?;
+    file.set_len(0)?;
+    file.write_all(contents)?;
+    Ok(())
+}
 
 pub fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -33,49 +165,26 @@ pub struct Store {
 }
 impl Store {
     pub fn open(workspace: &Path, stream: bool) -> Result<Self> {
-        let directory = workspace.join(".setun");
-        if directory.exists() {
-            ensure!(
-                !directory.symlink_metadata()?.file_type().is_symlink(),
-                "state directory must not be a symlink"
-            );
-        }
-        std::fs::create_dir_all(&directory)?;
-        ensure!(
-            directory
-                .canonicalize()?
-                .starts_with(workspace.canonicalize()?),
-            "state directory escapes workspace"
-        );
-        for name in [
-            "lock",
-            "store.sqlite",
-            "store.sqlite-wal",
-            "store.sqlite-shm",
-        ] {
-            let p = directory.join(name);
-            if let Ok(meta) = p.symlink_metadata() {
-                ensure!(
-                    !meta.file_type().is_symlink(),
-                    "state files must not be symlinks"
-                );
-            }
-        }
-        let lock = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(directory.join("lock"))?;
+        let directory = state_directory(workspace)?;
+        let lock = open_state_file(
+            &directory.join("lock"),
+            OpenOptions::new().create(true).read(true).write(true),
+        )?;
         ensure!(
             unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0,
             "workspace is in use by another Setun process"
         );
+        for name in ["store.sqlite-wal", "store.sqlite-shm", "store.sqlite-journal"] {
+            let p = directory.join(name);
+            if p.symlink_metadata().is_ok() {
+                open_state_file(&p, OpenOptions::new().read(true))?;
+            }
+        }
         ensure!(
             directory.join("wipe-pending").symlink_metadata().is_err(),
             "managed-store wipe pending; rerun wipe-managed-store with explicit confirmation before ordinary use"
         );
-        let conn = Db::open(&directory.join("store.sqlite"))?;
+        let conn = Db::open_private(&directory.join("store.sqlite"))?;
         conn.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
           CREATE TABLE IF NOT EXISTS artifacts(hash TEXT PRIMARY KEY, bytes BLOB NOT NULL);
           CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, session TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, state TEXT NOT NULL, at TEXT NOT NULL DEFAULT(strftime('%Y-%m-%dT%H:%M:%fZ','now')));

@@ -10,7 +10,8 @@ that daemon as its model provider.
 setun harness list
 setun harness <name> --model MODEL [options] [-- harness arguments...]
 setun harness <name> --model MODEL --print      # show the launch, run nothing
-setun harness status | stop
+setun harness status
+setun harness stop
 ```
 
 Example:

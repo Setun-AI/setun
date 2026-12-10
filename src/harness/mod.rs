@@ -173,7 +173,7 @@ fn run_daemon(args: &[String]) -> Result<()> {
     let server = server::Server::bind(&parsed.workspace, parsed.options.clone(), parsed.port, key)?;
     let record = json!({"pid":std::process::id(),"port":server.port,"url":server.url(),"workspace":server.workspace,"options":parsed.options.public(),"started_ms":crate::control::unix_ms()});
     let file = daemon_file(&server.workspace);
-    std::fs::write(&file, record.to_string())?;
+    crate::store::write_state_file(&file, record.to_string().as_bytes())?;
     println!("{record}");
     crate::control::install_signals();
     {
@@ -205,10 +205,12 @@ fn ensure_daemon(parsed: &Parsed) -> Result<Value> {
         !workspace.join(".setun/codexd.json").exists(),
         "a Setun Codex daemon is serving this workspace; stop it first (`setun codex stop`)"
     );
-    let directory = workspace.join(".setun");
-    std::fs::create_dir_all(&directory)?;
+    let directory = crate::store::state_directory(&workspace)?;
     let _ = std::fs::remove_file(daemon_file(&workspace));
-    let log = std::fs::OpenOptions::new().create(true).append(true).open(directory.join("harnessd.log"))?;
+    let log = crate::store::open_state_file(
+        &directory.join("harnessd.log"),
+        std::fs::OpenOptions::new().create(true).append(true),
+    )?;
     let mut command = std::process::Command::new(std::env::current_exe()?);
     command.arg("harnessd").arg("--workspace").arg(&workspace).args(to_args(&parsed.options));
     if let Some(file) = &parsed.key_file {
@@ -267,7 +269,7 @@ fn launch(name: &str, args: &[String]) -> Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(path, text)?;
+        crate::store::write_state_file(path, text.as_bytes())?;
     }
     for note in &plan.notes {
         eprintln!("setun: {note}");

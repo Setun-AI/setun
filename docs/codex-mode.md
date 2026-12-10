@@ -8,7 +8,8 @@ setun codex install          # once: writes <codex home>/setun.config.toml
 cd my-project
 setun codex                  # interactive Codex, Setun mode
 setun codex exec "fix the failing test"
-setun codex status | stop
+setun codex status
+setun codex stop
 ```
 
 `setun codex [options] [codex arguments...]` starts the workspace daemon if it is not
@@ -102,6 +103,11 @@ without the hook audit trail, the deny list and the task-memory completion guard
 scripted runs.
 
 ## Privacy: masking and the guard
+
+Setun keeps session history and captured tool output in `.setun/` with
+owner-only access. It adds `.setun/` to Git's local exclude file when needed,
+including for nested workspaces. Git continues to track files already in its
+index.
 
 Both are on by default. `--no-mask` turns masking off; `--guard off|warn|enforce|strict`
 sets the guard. `warn` records findings and denies nothing. `strict` is `enforce`
