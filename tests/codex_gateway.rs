@@ -7,9 +7,41 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 fn workspace(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("setun-codex-{name}-{}", setun::control::id()));
+    let dir = std::env::temp_dir().join(format!("setun-gateway-{name}-{}", setun::control::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
+}
+
+#[test]
+fn codex_cli_defaults_to_automatic_frames_and_task_memory_is_opt_in() {
+    let dir = workspace("cli-defaults");
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_setun"))
+            .arg("codex")
+            .args(args)
+            .current_dir(&dir)
+            .env("CODEX_HOME", dir.join("codex-profile"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    run(&["install"]);
+    let default = run(&["--print", "exec", "Check this workspace"]);
+    run(&["stop"]);
+    let with_memory = run(&["--mem", "--print", "exec", "Check this workspace"]);
+    run(&["stop"]);
+    std::fs::remove_dir_all(dir).unwrap();
+
+    let options = &default["daemon"]["options"];
+    assert_eq!(options["auto_frames"], true);
+    assert_eq!(options["frames"], true);
+    assert_eq!(options["mem"], false);
+    assert_eq!(with_memory["daemon"]["options"]["mem"], true);
 }
 
 /// The model decides when to open a frame: the mode these tests were written for.

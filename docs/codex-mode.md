@@ -14,8 +14,8 @@ setun codex stop
 
 `setun codex [options] [codex arguments...]` starts the workspace daemon if it is not
 running and then executes `codex -p setun ...` with the daemon's address filled in.
-Everything after Setun's own options is passed to Codex unchanged. Installed under the
-name `setun-codex`, the binary is this mode itself: `setun-codex` is `setun codex`.
+Everything after Setun's own options is passed to Codex unchanged.
+Run `setun codex install` after upgrading to refresh the profile's hook commands.
 
 In an interactive session these lines are commands to Setun, not prompts:
 
@@ -35,7 +35,7 @@ run sends them.
 | Concept | In Codex mode |
 |---|---|
 | Lean prompt | The profile replaces Codex's base instructions with a few sentences and switches off optional tools, bundled skills and web search. |
-| Context projection | Every model request is rebuilt by `context::project`: a tool output above 8 KiB becomes a preview with a SHA-256 handle, and the oldest rounds slide out when the request would exceed `--context-bytes` (default 131072 bytes). User messages are never dropped. |
+| Context projection | A tool output above 8 KiB becomes a preview with a SHA-256 handle. If a build log is 50 KiB, Codex sees a preview and can ask `inspect_evidence` for the part it needs. The oldest rounds slide out to fit the request budget. User messages are never dropped. |
 | Evidence | Everything hidden stays in the workspace store. The model reads it with the `inspect_evidence` tool; you read it with `setun inspect --artifact`. |
 | Frames | `push_frame(task)` opens an isolated child context: the parent conversation is hidden. `return_frame(summary, evidence, unresolved)` closes it: the child's rounds leave the context and the parent sees the summary plus a transcript handle. Frame calls must be the only tool call in their response. A plain final answer inside a frame returns it. |
 | Automatic frames | The daemon opens a frame for every user turn itself: when a request would be answered at the root, it replies with its own `push_frame` call, without calling the provider. No work runs outside a frame. The frame returns with the turn's final answer. When its own rounds pass `--frame-bytes` (default: half of `--context-bytes`), the model is offered only `return_frame` and asked to hand over; the daemon then opens the next frame, which sees the earlier frames as their summaries. A frame the model opens inside is a child as before. `--no-auto-frames` leaves the choice to the model. |
@@ -43,7 +43,7 @@ run sends them.
 | Auto-trim | Above half of `--context-bytes`, finished work leaves the context in three steps: frames that did no work, then finished turns (folded to their final answers), then old frame summaries. `--no-auto-trim` turns it off. |
 | Masking and the guard | Secrets are short tags in what the provider receives, and dangerous tool calls and frames are caught. See "Privacy: masking and the guard". |
 | Deny list | `.setun/codex-deny.txt`, one substring per line. A shell command containing one is refused before it runs (PreToolUse hook). Empty by default. |
-| Task memory | Opt-in and experimental: `setun codex --mem` adds the `mem` tool, shows the task outline in context and keeps a turn going while root goals are open. |
+| Task memory | `setun codex --mem` enables the experimental task outline and `mem` tool. In this mode, the task tree controls when work starts and ends. |
 
 ## How it works
 
@@ -76,7 +76,7 @@ for that workspace are refused while it runs, because the store has one owner.
                      with a chat-completions endpoint)
 --key-env NAME       provider key variable (default OPENROUTER_API_KEY; falls back to
                      ~/.config/setun/env or --key-file PATH)
---context-bytes N    admission limit for one serialized request (default 131072)
+--context-bytes N    request budget in bytes (524288 for Responses, 131072 for chat completions)
 --output-tokens N    per-response output cap (default 32768)
 --no-projection      gateway only: history passes through unchanged
 --no-frames          projection without the frame tools
@@ -96,7 +96,8 @@ profile or the log, and Codex never sees it.
 
 ## Hooks and trust
 
-The profile declares four hooks (`SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`).
+The profile declares five hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`,
+`PostToolUse`, `Stop`).
 Codex runs profile hooks only after you review and trust them; until then the mode works
 without the hook audit trail, the deny list and the task-memory completion guard.
 `setun codex install --no-hooks` leaves them out. `--bypass-hook-trust` is meant for

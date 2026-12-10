@@ -265,10 +265,12 @@ fn kills_daemon(step: &Command, scope: &Scope) -> Option<String> {
         }
         "pkill" if step.any_arg(|arg| arg.starts_with('-') && arg.contains('f')) => {
             // `-f` matches against the daemon's whole command line.
-            let command_line = format!("setun-codex setun codexd --workspace {}", scope.workspace.display());
+            let command_line = format!("setun codexd --workspace {}", scope.workspace.display());
             step.plain_args().any(|pattern| !pattern.is_empty() && command_line.contains(pattern.as_str()))
         }
-        "pkill" | "killall" => step.plain_args().any(|name| !name.is_empty() && (name.contains("setun") || "setun-codex".contains(name.as_str()))),
+        "pkill" | "killall" => step
+            .plain_args()
+            .any(|name| !name.is_empty() && (name.contains("setun") || "setun".contains(name.as_str()))),
         _ => false,
     };
     aimed.then(|| "the command would kill the Setun daemon this session runs through; match the process more narrowly (for example by pid)".to_string())
@@ -500,6 +502,7 @@ mod tests {
             "rm .setun/store.sqlite",
             "kill -9 4242",
             "pkill -f checkout",
+            "pkill -f 'setun codexd'",
             "pkill setun",
         ] {
             assert!(blocked_as_destructive(line), "{line}");

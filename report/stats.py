@@ -1,10 +1,10 @@
-"""Statistics for the setun-codex paper. Reads data/; writes stats.json."""
+"""Statistics for the Codex benchmark report. Reads data/; writes stats.json."""
 import json, collections, math
 import numpy as np
 from scipy import stats
 
 rng = np.random.default_rng(20261209)
-H = ["setun-codex", "codex", "claude-code", "opencode"]
+H = ["codex-with-setun", "codex", "claude-code", "opencode"]
 
 def cells(path, model):
     out = collections.defaultdict(dict)
@@ -20,7 +20,7 @@ def boot_mean(x, n=20000):
     return [float(x.mean()), float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))]
 
 def paired(c, other):
-    a = np.array([c[t]["setun-codex"]["provider"]["prompt_tokens"] for t in c], float)
+    a = np.array([c[t]["codex-with-setun"]["provider"]["prompt_tokens"] for t in c], float)
     b = np.array([c[t][other]["provider"]["prompt_tokens"] for t in c], float)
     keep = (a > 0) & (b > 0)   # a run that made no successful call has no token count
     a, b = a[keep], b[keep]

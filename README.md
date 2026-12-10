@@ -15,7 +15,7 @@
   <a href="docs/codex-mode.md">Codex</a> ·
   <a href="docs/harnesses.md">Harnesses</a> ·
   <a href="docs/core-runtime.md">Design</a> ·
-  <a href="report/setun-codex.pdf">Report</a>
+  <a href="report/codex-benchmark.pdf">Report</a>
 </p>
 
 <p align="center">
@@ -23,11 +23,10 @@
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey" alt="platform: macOS | Linux">
 </p>
 
-Setun keeps your coding agent's context lean. It sends previews of large tool
-outputs and keeps the captured text available to retrieve. Frames give subtasks
-their own working context and carry the findings forward as summaries. That
-leaves more of the context window for the code and decisions in front of the
-model.
+Setun runs the Codex CLI with a smaller working context. It sends previews of
+large tool outputs and keeps the captured text available on demand. Frames give
+subtasks their own context and carry findings forward as summaries. Use Codex
+with your existing OpenAI login or connect it to your own model.
 
 ## Codex quickstart
 
@@ -40,14 +39,15 @@ Run these commands from a Git project you want Codex to read.
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Setun-AI/setun/main/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
-setun-codex install
-setun-codex exec "Summarize this repository in three bullets without editing files."
+setun codex install
+setun codex exec "Summarize this repository in three bullets without editing files."
 ```
 
 The run prints `provider: setun` and returns a repository summary. Run
-`setun-codex tree` in the same project to see the recorded session.
-`setun-codex` opens an interactive session, where `/tree` shows the frame tree
-and `/clean` folds finished turns into summaries.
+`setun codex tree` in the same project to see the recorded session.
+`setun codex` opens an interactive session, where `/tree` shows the frame tree
+and `/clean` folds finished turns into summaries. Automatic frames are on by
+default. Experimental task memory is available with `setun codex --mem`.
 
 Setun stores session history and captured tool output in `.setun/` with
 owner-only access. In a Git project it adds a local exclude rule when needed.
@@ -66,7 +66,7 @@ URL and ID of a model served with tool calling enabled. Set
 `LOCAL_MODEL_API_KEY` if your server requires authentication.
 
 ```sh
-setun-codex --upstream http://127.0.0.1:8000/v1/chat/completions \
+setun codex --upstream http://127.0.0.1:8000/v1/chat/completions \
   --model your-served-model --key-env LOCAL_MODEL_API_KEY \
   exec "Summarize this repository in three bullets without editing files."
 ```
@@ -82,8 +82,8 @@ task**, versus **68.8k** for plain Codex. Both passed all 20 programming
 exercises. The lean prompt and smaller tool set account for most of the savings
 on these short tasks. The report covers the method and results across models.
 
-- [report/setun-codex.pdf](report/setun-codex.pdf): the report
-- [report/setun-codex.tex](report/setun-codex.tex): its LaTeX source
+- [report/codex-benchmark.pdf](report/codex-benchmark.pdf): the report
+- [report/codex-benchmark.tex](report/codex-benchmark.tex): its LaTeX source
 - [report/benchmark-summary.md](report/benchmark-summary.md): all measured configurations
 
 ## Install
@@ -93,9 +93,9 @@ The optional Lean work check, and the two tests that exercise it, need Lean
 4.34.1 installed with elan or named by `SETUN_LEAN_BIN`; see
 [docs/lean-gate.md](docs/lean-gate.md).
 
-[install.sh](install.sh) clones the repository, builds it and copies the binary
-to `~/.local/bin` as `setun` and `setun-codex`. Set `SETUN_BIN_DIR` for another
-directory and `SETUN_REF` for another branch or tag.
+[install.sh](install.sh) clones and builds the repository, then installs
+`setun` in `~/.local/bin`. Set `SETUN_BIN_DIR` for another directory and
+`SETUN_REF` for another branch or tag.
 
 From a checkout:
 
@@ -104,7 +104,6 @@ cargo build --release --locked
 cargo test --locked
 mkdir -p ~/.local/bin
 cp target/release/setun ~/.local/bin/setun
-cp target/release/setun ~/.local/bin/setun-codex
 ```
 
 ## Usage
@@ -115,7 +114,7 @@ model provider.
 
 | Harness | Command | Default upstream | Guide |
 |---|---|---|---|
-| Codex | `setun-codex` | OpenAI, with Codex's own login | [Codex](#codex) |
+| Codex | `setun codex` | OpenAI, with Codex's own login | [Codex](#codex) |
 | Claude Code | `setun harness claude` | Anthropic, with Claude Code's own login | [Claude Code](#claude-code) |
 | Pi | `setun harness pi --model MODEL` | OpenRouter | [Pi](#pi) |
 | OpenCode, Gemini CLI, Mistral Vibe, OpenClaw, Hermes, Kilo Code, GitHub Copilot CLI, Cursor CLI | `setun harness <name> --model MODEL` | OpenRouter | [Other harnesses](#other-harnesses) |
@@ -137,7 +136,7 @@ The same five features apply under every harness. Each has a switch.
 
 The upstream is chosen with the same three options everywhere.
 
-| Option | `setun-codex` | `setun harness` |
+| Option | `setun codex` | `setun harness` |
 |---|---|---|
 | `--upstream URL` | default `openai`: the Responses API with Codex's own login | default OpenRouter; any chat-completions URL, or `anthropic` (the default for `claude`) |
 | `--model NAME` | default: the model of the Codex profile; required with a chat-completions upstream | required, except for `claude` with its own login |
@@ -153,8 +152,8 @@ After the [quickstart](#codex-quickstart), use these commands from your project
 to check or stop the workspace daemon.
 
 ```sh
-setun-codex status
-setun-codex stop
+setun codex status
+setun codex stop
 ```
 
 In a session:

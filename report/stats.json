@@ -2,7 +2,7 @@
  "deepseek": {
   "n": 20,
   "mean": {
-   "setun-codex": [
+   "codex-with-setun": [
     27411.8,
     18508.5975,
     38216.332499999975
@@ -65,7 +65,7 @@
    }
   },
   "growth": {
-   "setun-codex": {
+   "codex-with-setun": {
     "F": 2261.067961863644,
     "F_ci": [
      2005.9056797673136,
@@ -301,121 +301,121 @@
   },
   "per_task": {
    "go/alphametics": {
-    "setun-codex": 21721,
+    "codex-with-setun": 21721,
     "codex": 81398,
     "claude-code": 171148,
     "opencode": 73034
    },
    "go/bowling": {
-    "setun-codex": 45230,
+    "codex-with-setun": 45230,
     "codex": 65821,
     "claude-code": 126268,
     "opencode": 89785
    },
    "go/hexadecimal": {
-    "setun-codex": 21145,
+    "codex-with-setun": 21145,
     "codex": 41530,
     "claude-code": 70539,
     "opencode": 50042
    },
    "go/matrix": {
-    "setun-codex": 22177,
+    "codex-with-setun": 22177,
     "codex": 69797,
     "claude-code": 85604,
     "opencode": 59694
    },
    "go/protein-translation": {
-    "setun-codex": 11153,
+    "codex-with-setun": 11153,
     "codex": 45712,
     "claude-code": 47939,
     "opencode": 67310
    },
    "go/wordy": {
-    "setun-codex": 17529,
+    "codex-with-setun": 17529,
     "codex": 52230,
     "claude-code": 79718,
     "opencode": 79638
    },
    "python/bowling": {
-    "setun-codex": 44453,
+    "codex-with-setun": 44453,
     "codex": 56969,
     "claude-code": 183083,
     "opencode": 65797
    },
    "python/dominoes": {
-    "setun-codex": 16471,
+    "codex-with-setun": 16471,
     "codex": 46232,
     "claude-code": 119388,
     "opencode": 50678
    },
    "python/forth": {
-    "setun-codex": 51300,
+    "codex-with-setun": 51300,
     "codex": 161432,
     "claude-code": 65235,
     "opencode": 63222
    },
    "python/hangman": {
-    "setun-codex": 10527,
+    "codex-with-setun": 10527,
     "codex": 68852,
     "claude-code": 97795,
     "opencode": 53010
    },
    "python/paasio": {
-    "setun-codex": 69627,
+    "codex-with-setun": 69627,
     "codex": 88145,
     "claude-code": 243175,
     "opencode": 76958
    },
    "python/tree-building": {
-    "setun-codex": 19359,
+    "codex-with-setun": 19359,
     "codex": 34103,
     "claude-code": 61077,
     "opencode": 56654
    },
    "python/two-bucket": {
-    "setun-codex": 14132,
+    "codex-with-setun": 14132,
     "codex": 112466,
     "claude-code": 160932,
     "opencode": 55065
    },
    "python/variable-length-quantity": {
-    "setun-codex": 11944,
+    "codex-with-setun": 11944,
     "codex": 33586,
     "claude-code": 75582,
     "opencode": 68332
    },
    "rust/alphametics": {
-    "setun-codex": 28345,
+    "codex-with-setun": 28345,
     "codex": 114916,
     "claude-code": 59427,
     "opencode": 88951
    },
    "rust/grep": {
-    "setun-codex": 97944,
+    "codex-with-setun": 97944,
     "codex": 154990,
     "claude-code": 75372,
     "opencode": 81927
    },
    "rust/luhn-from": {
-    "setun-codex": 9766,
+    "codex-with-setun": 9766,
     "codex": 32120,
     "claude-code": 69264,
     "opencode": 82143
    },
    "rust/nucleotide-codons": {
-    "setun-codex": 11684,
+    "codex-with-setun": 11684,
     "codex": 31879,
     "claude-code": 679133,
     "opencode": 54637
    },
    "rust/scale-generator": {
-    "setun-codex": 12133,
+    "codex-with-setun": 12133,
     "codex": 50055,
     "claude-code": 63225,
     "opencode": 58866
    },
    "rust/simple-cipher": {
-    "setun-codex": 11596,
+    "codex-with-setun": 11596,
     "codex": 33764,
     "claude-code": 88908,
     "opencode": 55069
@@ -425,7 +425,7 @@
  "kimi": {
   "n": 20,
   "mean": {
-   "setun-codex": [
+   "codex-with-setun": [
     53061.85,
     27939.44375,
     90045.01249999994
@@ -488,7 +488,7 @@
    }
   },
   "growth": {
-   "setun-codex": {
+   "codex-with-setun": {
     "F": 3858.726086914169,
     "F_ci": [
      1647.4958460963283,
@@ -739,121 +739,121 @@
   },
   "per_task": {
    "go/alphametics": {
-    "setun-codex": 37059,
+    "codex-with-setun": 37059,
     "codex": 43187,
     "claude-code": 251623,
     "opencode": 133473
    },
    "go/bowling": {
-    "setun-codex": 45634,
+    "codex-with-setun": 45634,
     "codex": 89052,
     "claude-code": 93854,
     "opencode": 178349
    },
    "go/hexadecimal": {
-    "setun-codex": 27672,
+    "codex-with-setun": 27672,
     "codex": 72983,
     "claude-code": 51866,
     "opencode": 119730
    },
    "go/matrix": {
-    "setun-codex": 22446,
+    "codex-with-setun": 22446,
     "codex": 118550,
     "claude-code": 50293,
     "opencode": 149771
    },
    "go/protein-translation": {
-    "setun-codex": 19010,
+    "codex-with-setun": 19010,
     "codex": 40185,
     "claude-code": 44681,
     "opencode": 56237
    },
    "go/wordy": {
-    "setun-codex": 19871,
+    "codex-with-setun": 19871,
     "codex": 38906,
     "claude-code": 66077,
     "opencode": 136735
    },
    "python/bowling": {
-    "setun-codex": 355903,
+    "codex-with-setun": 355903,
     "codex": 52143,
     "claude-code": 51826,
     "opencode": 85966
    },
    "python/dominoes": {
-    "setun-codex": 10120,
+    "codex-with-setun": 10120,
     "codex": 29626,
     "claude-code": 43618,
     "opencode": 112562
    },
    "python/forth": {
-    "setun-codex": 61820,
+    "codex-with-setun": 61820,
     "codex": 61526,
     "claude-code": 50475,
     "opencode": 130026
    },
    "python/hangman": {
-    "setun-codex": 35059,
+    "codex-with-setun": 35059,
     "codex": 41985,
     "claude-code": 42987,
     "opencode": 50933
    },
    "python/paasio": {
-    "setun-codex": 65730,
+    "codex-with-setun": 65730,
     "codex": 130963,
     "claude-code": 79167,
     "opencode": 0
    },
    "python/tree-building": {
-    "setun-codex": 20021,
+    "codex-with-setun": 20021,
     "codex": 46507,
     "claude-code": 46996,
     "opencode": 117753
    },
    "python/two-bucket": {
-    "setun-codex": 9233,
+    "codex-with-setun": 9233,
     "codex": 29357,
     "claude-code": 53696,
     "opencode": 52876
    },
    "python/variable-length-quantity": {
-    "setun-codex": 10502,
+    "codex-with-setun": 10502,
     "codex": 42640,
     "claude-code": 107813,
     "opencode": 52882
    },
    "rust/alphametics": {
-    "setun-codex": 51645,
+    "codex-with-setun": 51645,
     "codex": 60053,
     "claude-code": 129458,
     "opencode": 220871
    },
    "rust/grep": {
-    "setun-codex": 84534,
+    "codex-with-setun": 84534,
     "codex": 256729,
     "claude-code": 59812,
     "opencode": 186944
    },
    "rust/luhn-from": {
-    "setun-codex": 12607,
+    "codex-with-setun": 12607,
     "codex": 29044,
     "claude-code": 65813,
     "opencode": 105047
    },
    "rust/nucleotide-codons": {
-    "setun-codex": 121201,
+    "codex-with-setun": 121201,
     "codex": 113526,
     "claude-code": 98003,
     "opencode": 90581
    },
    "rust/scale-generator": {
-    "setun-codex": 33687,
+    "codex-with-setun": 33687,
     "codex": 31731,
     "claude-code": 46976,
     "opencode": 141857
    },
    "rust/simple-cipher": {
-    "setun-codex": 17483,
+    "codex-with-setun": 17483,
     "codex": 229106,
     "claude-code": 45338,
     "opencode": 122953

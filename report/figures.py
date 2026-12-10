@@ -2,11 +2,12 @@
 import json, math
 import numpy as np
 S = json.load(open("stats.json"))
-H = ["setun-codex", "codex", "claude-code", "opencode"]
-NAME = {"setun-codex": "setun-codex", "codex": "Codex", "claude-code": "Claude Code", "opencode": "OpenCode"}
-COL = {"setun-codex": "#257de0", "codex": "#f47230", "claude-code": "#00b894", "opencode": "#f2a600"}
+H = ["codex-with-setun", "codex", "claude-code", "opencode"]
+NAME = {"codex-with-setun": "Setun + Codex", "codex": "Codex", "claude-code": "Claude Code", "opencode": "OpenCode"}
+COL = {"codex-with-setun": "#257de0", "codex": "#f47230", "claude-code": "#00b894", "opencode": "#f2a600"}
 INK, MUTED, GRID = "#111", "#555", "#d9d9d9"
 FONT = 'font-family="Helvetica, Arial, sans-serif"'
+BOLD = 'font-weight="bold"'
 k = lambda v: f"{v/1000:.0f}k" if v >= 10000 else f"{v/1000:.1f}k"
 
 def fig1():
@@ -22,13 +23,13 @@ def fig1():
         for i, h in enumerate(H):
             m, lo, hi = S[key]["mean"][h]
             y = y0 + 8 + i * 30
-            fill = COL["setun-codex"] if h == "setun-codex" else "#a9afb6"
+            fill = COL["codex-with-setun"] if h == "codex-with-setun" else "#a9afb6"
             out.append(f'<path d="M{x0},{y} h{sx(m)-x0-3:.1f} a3,3 0 0 1 3,3 v10 a3,3 0 0 1 -3,3 h-{sx(m)-x0-3:.1f} z" fill="{fill}"/>')
             out.append(f'<line x1="{sx(lo):.1f}" y1="{y+8}" x2="{sx(hi):.1f}" y2="{y+8}" stroke="{INK}" stroke-width="1"/>')
             for e in (lo, hi):
                 out.append(f'<line x1="{sx(e):.1f}" y1="{y+4.5}" x2="{sx(e):.1f}" y2="{y+11.5}" stroke="{INK}" stroke-width="1"/>')
             if pi == 0:
-                out.append(f'<text x="{x0-8}" y="{y+12}" {FONT} font-size="10" fill="{INK}" text-anchor="end" {"font-weight=\"bold\"" if h=="setun-codex" else ""}>{NAME[h]}</text>')
+                out.append(f'<text x="{x0-8}" y="{y+12}" {FONT} font-size="10" fill="{INK}" text-anchor="end" {BOLD if h == "codex-with-setun" else ""}>{NAME[h]}</text>')
             out.append(f'<text x="{sx(hi)+6:.1f}" y="{y+12}" {FONT} font-size="9.5" fill="{INK}">{k(m)}</text>')
         out.append(f'<text x="{x0+pw/2}" y="{y0+154}" {FONT} font-size="9" fill="{MUTED}" text-anchor="middle">mean input tokens per exercise</text>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {Hh}" width="100%">{"".join(out)}</svg>'
@@ -56,14 +57,14 @@ def fig2():
     for i in range(1, len(ends)):   # keep end labels apart
         if ends[i][0] - ends[i-1][0] < 12: ends[i][0] = ends[i-1][0] + 12
     for y, x, h in ends:
-        out.append(f'<text x="{x+9:.1f}" y="{y+3.5:.1f}" {FONT} font-size="10" fill="{INK}" {"font-weight=\"bold\"" if h=="setun-codex" else ""}>{NAME[h]}</text>')
+        out.append(f'<text x="{x+9:.1f}" y="{y+3.5:.1f}" {FONT} font-size="10" fill="{INK}" {BOLD if h == "codex-with-setun" else ""}>{NAME[h]}</text>')
     out.append(f'<text x="{x0+pw/2}" y="{y0+ph+30}" {FONT} font-size="9" fill="{MUTED}" text-anchor="middle">model call k within one exercise</text>')
     out.append(f'<text x="14" y="{y0+ph/2}" {FONT} font-size="9" fill="{MUTED}" text-anchor="middle" transform="rotate(-90 14 {y0+ph/2})">input tokens of call k</text>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {Hh}" width="100%">{"".join(out)}</svg>'
 
 def fig3():
     P = S["deepseek"]["per_task"]
-    rows = sorted(((min(v[h] for h in H[1:]) / v["setun-codex"], t) for t, v in P.items()), reverse=True)
+    rows = sorted(((min(v[h] for h in H[1:]) / v["codex-with-setun"], t) for t, v in P.items()), reverse=True)
     gm = math.exp(np.mean([math.log(r) for r, _ in rows]))
     W, x0, y0, pw, rh = 660, 150, 22, 400, 13.5
     Hh = y0 + rh * len(rows) + 40
@@ -73,16 +74,16 @@ def fig3():
     for t in (0.5, 1, 2, 4, 8):
         out.append(f'<line x1="{sx(t):.1f}" y1="{y0-6}" x2="{sx(t):.1f}" y2="{y0+rh*len(rows)}" stroke="{INK if t==1 else GRID}" stroke-width="{1 if t==1 else 0.6}"/>')
         out.append(f'<text x="{sx(t):.1f}" y="{y0+rh*len(rows)+13}" {FONT} font-size="8.5" fill="{MUTED}" text-anchor="middle">{t:g}×</text>')
-    out.append(f'<line x1="{sx(gm):.1f}" y1="{y0-6}" x2="{sx(gm):.1f}" y2="{y0+rh*len(rows)}" stroke="{COL["setun-codex"]}" stroke-width="1.2" stroke-dasharray="4 3"/>')
+    out.append(f'<line x1="{sx(gm):.1f}" y1="{y0-6}" x2="{sx(gm):.1f}" y2="{y0+rh*len(rows)}" stroke="{COL["codex-with-setun"]}" stroke-width="1.2" stroke-dasharray="4 3"/>')
     out.append(f'<text x="{sx(gm)+5:.1f}" y="{y0-9}" {FONT} font-size="9" fill="{INK}">geometric mean {gm:.2f}×</text>')
     out.append(f'<text x="{sx(1)-5:.1f}" y="{y0-9}" {FONT} font-size="9" fill="{MUTED}" text-anchor="end">parity</text>')
     for i, (r, t) in enumerate(rows):
         y = y0 + rh * i + rh / 2
         out.append(f'<text x="{x0-10}" y="{y+3}" {FONT} font-size="8.8" fill="{INK}" text-anchor="end">{t}</text>')
-        out.append(f'<line x1="{sx(1):.1f}" y1="{y}" x2="{sx(r):.1f}" y2="{y}" stroke="{COL["setun-codex"] if r>=1 else "#a9afb6"}" stroke-width="2"/>')
-        out.append(f'<circle cx="{sx(r):.1f}" cy="{y}" r="4" fill="{COL["setun-codex"] if r>=1 else "#a9afb6"}" stroke="#fff" stroke-width="1.5"/>')
+        out.append(f'<line x1="{sx(1):.1f}" y1="{y}" x2="{sx(r):.1f}" y2="{y}" stroke="{COL["codex-with-setun"] if r>=1 else "#a9afb6"}" stroke-width="2"/>')
+        out.append(f'<circle cx="{sx(r):.1f}" cy="{y}" r="4" fill="{COL["codex-with-setun"] if r>=1 else "#a9afb6"}" stroke="#fff" stroke-width="1.5"/>')
         out.append(f'<text x="{sx(max(r,1))+9:.1f}" y="{y+3}" {FONT} font-size="8.5" fill="{MUTED}">{r:.1f}×</text>')
-    out.append(f'<text x="{x0+pw/2}" y="{y0+rh*len(rows)+29}" {FONT} font-size="9" fill="{MUTED}" text-anchor="middle">input tokens of the best other harness ÷ input tokens of setun-codex (log scale)</text>')
+    out.append(f'<text x="{x0+pw/2}" y="{y0+rh*len(rows)+29}" {FONT} font-size="9" fill="{MUTED}" text-anchor="middle">input tokens of the best other harness ÷ input tokens of Codex with Setun (log scale)</text>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {Hh:.0f}" width="100%">{"".join(out)}</svg>', gm, rows
 
 if __name__ == "__main__":

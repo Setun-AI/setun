@@ -10,7 +10,7 @@ use std::{
     path::PathBuf,
 };
 
-const HELP: &str = "Setun 0.1 — persistent Rust agent runtime (Unix)\n\nCommands:\n  setun run --workspace DIR --task TEXT [provider/budget options]\n  setun resume --workspace DIR --session ID [--instruction TEXT] [--fork SEQ]\n  setun inspect --workspace DIR --session ID [--events | --frame ID]\n  setun inspect --workspace DIR --artifact SHA256\n  setun mem --workspace DIR --session ID --operation JSON\n  setun mem-answer --workspace DIR --session ID --task-id ID --answer TEXT\n  setun trim --workspace DIR --session ID [--keep 1]\n      Retire all but the newest KEEP complete rounds of the active frame to its archive.\n  setun rule-list --workspace DIR\n  setun rule-set --workspace DIR --name NAME --text TEXT --expected-revision N\n  setun rule-delete --workspace DIR --name NAME --expected-revision N\n  setun wipe-managed-store --workspace DIR [--confirm ALL-MANAGED-DATA]\n      Without confirmation: preview. With it: erase ALL managed sessions, rules,\n      memory, artifacts, scratch, forks, checkpoints and receipts; NOT selective.\n  setun doctor --workspace DIR\n  setun wasm-run --workspace DIR --code CODE [--name scratch] [--fuel N] [--reset]\n                 [--verify-spec sum_list.v1] [--lean-bin TRUSTED_PATH] [--session ID]\n  setun wasm-list --workspace DIR [--session ID]\n  setun wasm-fork --workspace DIR --name SOURCE --to NEW [--session ID]\n  setun work-verify --workspace DIR --execution-handle HASH --spec-id sum_list.v1\n                    [--lean-bin TRUSTED_PATH] [--session ID]\n  setun benchmark --workspace DIR --task TEXT [--label LABEL] [provider options]\n      Codex mode: run an unmodified Codex CLI on Setun context management.\n      See `setun codex --help`.\n  setun harness <name> [options] [-- harness arguments...]\n      Run another coding harness (OpenCode, Gemini CLI, Vibe, ...) on Setun.\n      See `setun harness --help` and `setun harness list`.\n\nProvider: --endpoint URL (full chat/completions URL), --model NAME,\n          --key-env NAME (default OPENAI_API_KEY; value is never persisted)\nBudgets:  --turns 32 --tools 64 --tokens 100000 --seconds 300\nPolicy:   --policy recoverable-frames | plain-loop | wasm-mem (opt-in)\nContext:  --context-bytes N (serialized UTF-8 byte admission limit)\nShell:    --enable-shell (UNSANDBOXED, explicit opt-in; run/benchmark, or resume to add it)\nResume preserves config/budgets; supplied budget values replace total ceilings.\nBenchmark runs both policies in separate newly created empty workspaces.\nStdout is JSONL. Ctrl-C/TERM persists a cancellation boundary.\n";
+const HELP: &str = "Setun 0.1 — persistent Rust agent runtime (Unix)\n\nCommands:\n  setun run --workspace DIR --task TEXT [provider/budget options]\n  setun resume --workspace DIR --session ID [--instruction TEXT] [--fork SEQ]\n  setun inspect --workspace DIR --session ID [--events | --frame ID]\n  setun inspect --workspace DIR --artifact SHA256\n  setun mem --workspace DIR --session ID --operation JSON\n  setun mem-answer --workspace DIR --session ID --task-id ID --answer TEXT\n  setun trim --workspace DIR --session ID [--keep 1]\n      Retire all but the newest KEEP complete rounds of the active frame to its archive.\n  setun rule-list --workspace DIR\n  setun rule-set --workspace DIR --name NAME --text TEXT --expected-revision N\n  setun rule-delete --workspace DIR --name NAME --expected-revision N\n  setun wipe-managed-store --workspace DIR [--confirm ALL-MANAGED-DATA]\n      Without confirmation: preview. With it: erase ALL managed sessions, rules,\n      memory, artifacts, scratch, forks, checkpoints and receipts; NOT selective.\n  setun doctor --workspace DIR\n  setun wasm-run --workspace DIR --code CODE [--name scratch] [--fuel N] [--reset]\n                 [--verify-spec sum_list.v1] [--lean-bin TRUSTED_PATH] [--session ID]\n  setun wasm-list --workspace DIR [--session ID]\n  setun wasm-fork --workspace DIR --name SOURCE --to NEW [--session ID]\n  setun work-verify --workspace DIR --execution-handle HASH --spec-id sum_list.v1\n                    [--lean-bin TRUSTED_PATH] [--session ID]\n  setun benchmark --workspace DIR --task TEXT [--label LABEL] [provider options]\n  setun codex [options] [codex arguments...]\n      Codex mode: run an unmodified Codex CLI on Setun context management.\n      See `setun codex --help`.\n  setun harness <name> [options] [-- harness arguments...]\n      Run another coding harness (OpenCode, Gemini CLI, Vibe, ...) on Setun.\n      See `setun harness --help` and `setun harness list`.\n\nProvider: --endpoint URL (full chat/completions URL), --model NAME,\n          --key-env NAME (default OPENAI_API_KEY; value is never persisted)\nBudgets:  --turns 32 --tools 64 --tokens 100000 --seconds 300\nPolicy:   --policy recoverable-frames | plain-loop | wasm-mem (opt-in)\nContext:  --context-bytes N (serialized UTF-8 byte admission limit)\nShell:    --enable-shell (UNSANDBOXED, explicit opt-in; run/benchmark, or resume to add it)\nResume preserves config/budgets; supplied budget values replace total ceilings.\nBenchmark runs both policies in separate newly created empty workspaces.\nStdout is JSONL. Ctrl-C/TERM persists a cancellation boundary.\n";
 struct Args {
     command: String,
     values: BTreeMap<String, String>,
@@ -100,30 +100,6 @@ impl Args {
 mod tui;
 
 fn main() {
-    // Installed as `setun-codex`, the binary is Codex mode itself: `setun-codex [args]` is
-    // `setun codex --mem [args]` (frames plus WASM task memory).
-    let as_setun_codex = std::env::args()
-        .next()
-        .is_some_and(|name| std::path::Path::new(&name).file_name().is_some_and(|n| n == "setun-codex"));
-    if as_setun_codex {
-        let mut rest: Vec<String> = std::env::args().skip(1).collect();
-        let command = match rest.first().map(String::as_str) {
-            Some("codexd" | "codex-hook") => rest.remove(0),
-            Some("install" | "status" | "stop" | "tree" | "trim" | "--help" | "help") => "codex".to_string(),
-            _ => {
-                if !rest.iter().any(|a| a == "--mem" || a == "--no-mem") {
-                    rest.insert(0, "--mem".to_string());
-                }
-                rest.retain(|a| a != "--no-mem");
-                "codex".to_string()
-            }
-        };
-        if let Err(error) = setun::codex::cli(&command, &rest) {
-            eprintln!("{}", json!({"error":format!("{error:#}")}));
-            std::process::exit(1);
-        }
-        return;
-    }
     if let Some(command) = std::env::args()
         .nth(1)
         .filter(|c| ["codex", "codexd", "codex-hook"].contains(&c.as_str()))
