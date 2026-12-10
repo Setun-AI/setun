@@ -9,13 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="#codex-quickstart">Quickstart</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#usage">Supported harnesses</a> ·
   <a href="#self-hosted-models">Self-hosted models</a> ·
-  <a href="#usage">Use</a> ·
-  <a href="docs/codex-mode.md">Codex</a> ·
-  <a href="docs/harnesses.md">Harnesses</a> ·
   <a href="docs/core-runtime.md">Design</a> ·
-  <a href="report/codex-benchmark.pdf">Report</a>
+  <a href="#results">Benchmarks</a>
 </p>
 
 <p align="center">
@@ -23,22 +21,50 @@
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey" alt="platform: macOS | Linux">
 </p>
 
-Setun runs the Codex CLI with a smaller working context. It sends previews of
-large tool outputs and keeps the captured text available on demand. Frames give
-subtasks their own context and carry findings forward as summaries. Use Codex
-with your existing OpenAI login or connect it to your own model.
+Setun keeps your coding agent's context lean. It runs locally between your coding
+harness and the model, sends previews of large tool outputs, and keeps the full
+output available on demand. Frames give subtasks their own context and carry
+findings forward as summaries.
 
-## Codex quickstart
+Use it with Claude Code, Codex, Gemini CLI, GitHub Copilot CLI, OpenCode, Pi, and
+other [supported harnesses](#usage). Connect to a
+hosted provider or your own OpenAI-compatible model server.
+
+## Quickstart
 
 You’ll need macOS or Linux, Git, Rust 1.95+, and the system SQLite development
 library (`libsqlite3`, included in the macOS SDK or available as `libsqlite3-dev`
-on Debian and Ubuntu). Install the Codex CLI and sign in with `codex login`.
-
-Run these commands from a Git project you want Codex to read.
+on Debian and Ubuntu).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Setun-AI/setun/main/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
+```
+
+Install your harness as usual, then choose an example below and run it from
+your project directory. Run `setun harness list` to see the available adapters.
+
+### Claude Code quickstart
+
+Sign in to Claude Code, then run:
+
+```sh
+setun harness claude
+```
+
+### OpenCode quickstart
+
+Set `OPENROUTER_API_KEY` to your OpenRouter key, then run:
+
+```sh
+setun harness opencode --model deepseek/deepseek-v4.1-flash-1017
+```
+
+### Codex quickstart
+
+Sign in with `codex login`, then run:
+
+```sh
 setun codex install
 setun codex exec "Summarize this repository in three bullets without editing files."
 ```
@@ -61,14 +87,13 @@ fill quickly with file reads, build logs, and completed work. Setun gives each
 subtask a focused context and keeps its findings and evidence available when
 the next task needs them.
 
-Point Codex at your own OpenAI-compatible chat-completions endpoint. Use the
-URL and ID of a model served with tool calling enabled. Set
-`LOCAL_MODEL_API_KEY` if your server requires authentication.
+Pass `--upstream` and `--model` to point your harness at an OpenAI-compatible
+chat-completions endpoint with tool calling enabled. Set `LOCAL_MODEL_API_KEY`
+if your server requires authentication. For example, with OpenCode:
 
 ```sh
-setun codex --upstream http://127.0.0.1:8000/v1/chat/completions \
-  --model your-served-model --key-env LOCAL_MODEL_API_KEY \
-  exec "Summarize this repository in three bullets without editing files."
+setun harness opencode --upstream http://127.0.0.1:8000/v1/chat/completions \
+  --model your-served-model --key-env LOCAL_MODEL_API_KEY
 ```
 
 Use `--context-bytes` to set the serialized request budget. See
@@ -77,8 +102,8 @@ for provider and model configuration.
 
 ## Results
 
-With DeepSeek V4.1 Flash on OpenRouter, Setun used **27.4k input tokens per
-task**, versus **68.8k** for plain Codex. Both passed all 20 programming
+With DeepSeek V4.1 Flash on OpenRouter, Codex through Setun used **27.4k input
+tokens per task**, versus **68.8k** for plain Codex. Both passed all 20 programming
 exercises. The lean prompt and smaller tool set account for most of the savings
 on these short tasks. The report covers the method and results across models.
 
@@ -88,7 +113,7 @@ on these short tasks. The report covers the method and results across models.
 
 ## Install
 
-See the [quickstart](#codex-quickstart) for build prerequisites and the installer.
+See the [quickstart](#quickstart) for build prerequisites and the installer.
 The optional Lean work check, and the two tests that exercise it, need Lean
 4.34.1 installed with elan or named by `SETUN_LEAN_BIN`; see
 [docs/lean-gate.md](docs/lean-gate.md).
